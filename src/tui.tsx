@@ -38,6 +38,7 @@ import { QuotaNerfRpc } from './rpc.ts';
 
 const PANEL = 'quotanerf.dashboard';
 const REFRESH_MS = 5 * 60_000;
+const CLOCK_MS = 10_000;
 
 function describePreview(preview: PreviewResult): string {
   if (preview.payload_count === 0) return 'Nothing is waiting to be sent. Nothing was uploaded.';
@@ -68,6 +69,7 @@ function Dashboard(props: { width: number; close: () => void }) {
   const [busy, setBusy] = createSignal<string>();
   const [output, setOutput] = createSignal<{ text: string; failed: boolean }>();
   const [reload, setReload] = createSignal(0);
+  const [now, setNow] = createSignal(Date.now());
   const closed = new AbortController();
   onCleanup(() => closed.abort());
 
@@ -90,11 +92,13 @@ function Dashboard(props: { width: number; close: () => void }) {
     const selected = slice();
     return data && selected ? findSummary(data, selected) : null;
   });
-  const inner = () => Math.max(20, props.width - 4);
+  // Room for the padding on both sides, plus the scrollbar that appears when the content does not fit.
+  const inner = () => Math.max(20, props.width - 6);
 
   const refresh = async () => {
     try {
       const data = await fetchSummary(closed.signal);
+      setNow(Date.now());
       setSummary(data);
       setSummaryError(undefined);
       setReload((value) => value + 1);
@@ -104,7 +108,12 @@ function Dashboard(props: { width: number; close: () => void }) {
   };
   void refresh();
   const timer = setInterval(() => void refresh(), REFRESH_MS);
-  onCleanup(() => clearInterval(timer));
+  // Keeps the shown ages honest, also when updates fail and the data on screen gets old.
+  const clock = setInterval(() => setNow(Date.now()), CLOCK_MS);
+  onCleanup(() => {
+    clearInterval(timer);
+    clearInterval(clock);
+  });
 
   createEffect(
     on([slice, () => saved.range, reload], ([selected, range]) => {
@@ -242,7 +251,7 @@ function Dashboard(props: { width: number; close: () => void }) {
     const action = await context.ui.dialog.select({
       title: `QuotaNerf collector: sharing is ${current.sharing_enabled ? 'on' : 'off'}`,
       options: [
-        { title: 'Preview reports', value: 'preview', description: 'See what would be sent, without sending it' },
+        { title: 'Preview reports', value: 'preview', description: 'Shows them, sends nothing' },
         ...(current.sharing_enabled
           ? [
               { title: 'Sync now', value: 'sync', description: 'Send waiting reports' },
@@ -320,11 +329,16 @@ function Dashboard(props: { width: number; close: () => void }) {
         <text fg={theme().text.base}>
           <b>QuotaNerf</b>
         </text>
-        <text fg={theme().text.faint}>{summary() ? `data from ${relativeTime(summary()!.generated_at)}` : ''}</text>
+        <text fg={theme().text.faint}>
+          {summary()?.generated_at ? `data from ${relativeTime(summary()!.generated_at, now())}` : ''}
+        </text>
       </box>
       <scrollbox
         flexGrow={1}
         marginTop={1}
+        verticalScrollbarOptions={{
+          trackOptions: { backgroundColor: theme().background.base, foregroundColor: theme().scrollbar.base },
+        }}
         ref={(element) => {
           scroll = element;
         }}
@@ -384,7 +398,7 @@ function Dashboard(props: { width: number; close: () => void }) {
                   when={chart()}
                   fallback={
                     <text fg={theme().text.muted}>
-                      {series() ? 'Not enough data to draw a chart.' : seriesError() ? '' : 'Loading chart…'}
+                      {seriesError() ? '' : series() ? 'Not enough data to draw a chart.' : 'Loading chart…'}
                     </text>
                   }
                 >
@@ -470,7 +484,7 @@ function Dashboard(props: { width: number; close: () => void }) {
                   Local collector: sharing is {current().sharing_enabled ? 'on' : 'off'}
                   <span style={{ fg: theme().text.muted }}>
                     {' '}
-                    · last check {relativeTime(current().collection?.last_check_at)}
+                    · last check {relativeTime(current().collection?.last_check_at, now())}
                   </span>
                 </text>
                 <For each={PROVIDERS}>
@@ -523,8 +537,8 @@ function Page() {
 export default Plugin.define({
   id: 'quotanerf',
   setup(context) {
-    context.ui.router.register({ name: 'dashboard', render: () => <Page /> });
-    context.ui.slot({
+    const removePage = context.ui.router.register({ name: 'dashboard', render: () => <Page /> });
+    const removePanel = context.ui.slot({
       append: 'session.panel',
       render: (panel) => (
         <Show when={panel.name === PANEL}>
@@ -548,5 +562,9 @@ export default Plugin.define({
         },
       ],
     }));
+    return () => {
+      removePage();
+      removePanel();
+    };
   },
 });

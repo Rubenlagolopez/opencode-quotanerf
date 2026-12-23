@@ -21,6 +21,7 @@ async function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
     return await response.json();
   } catch (error) {
     if (timeout.aborted) throw new Error('QuotaNerf took too long to answer.');
+    if (error instanceof SyntaxError) throw new Error('QuotaNerf sent a response this plugin could not read.');
     if (error instanceof TypeError) throw new Error('Could not reach quotanerf.micr.dev.');
     throw error;
   }

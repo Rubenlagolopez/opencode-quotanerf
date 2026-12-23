@@ -4,6 +4,13 @@
   "private": true,
   "description": "Unofficial OpenCode plugin for QuotaNerf: see how much work AI subscription quotas buy over time",
   "license": "MIT",
+  "author": "Ruben Lago Lopez",
+  "homepage": "https://github.com/Rubenlagolopez/opencode-quotanerf#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rubenlagolopez/opencode-quotanerf.git"
+  },
+  "bugs": "https://github.com/Rubenlagolopez/opencode-quotanerf/issues",
   "type": "module",
   "keywords": [
     "opencode",
@@ -28,20 +35,37 @@
     "check": "tsc",
     "test": "node --test test/*.test.ts"
   },
-  "dependencies": {
-    "@opencode/plugin": "^2.5.1"
-  },
   "peerDependencies": {
+    "@opencode/plugin": ">=2.5.1",
     "@opentui/core": ">=0.8.0",
     "@opentui/solid": ">=0.8.0",
     "solid-js": ">=1.9.0"
   },
+  "peerDependenciesMeta": {
+    "@opencode/plugin": {
+      "optional": true
+    },
+    "@opentui/core": {
+      "optional": true
+    },
+    "@opentui/solid": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@opencode/plugin": "^2.5.1",
     "@opencode/theme": "^2.5.1",
     "@opentui/core": "^0.9.19",
     "@opentui/solid": "^0.9.19",
     "@types/node": "^26.6.12",
     "solid-js": "^1.9.21",
     "typescript": "^5.9.3"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 120
   }
 }

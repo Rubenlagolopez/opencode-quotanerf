@@ -1,0 +1,47 @@
+{
+  "name": "opencode-quotanerf",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unofficial OpenCode plugin for QuotaNerf: see how much work AI subscription quotas buy over time",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "quotanerf",
+    "quota",
+    "claude-code",
+    "codex"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./tui": "./src/tui.tsx",
+    "./rpc": "./src/rpc.ts"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ],
+  "scripts": {
+    "check": "tsc",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.5.1"
+  },
+  "peerDependencies": {
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  },
+  "devDependencies": {
+    "@opencode/theme": "^2.5.1",
+    "@opentui/core": "^0.9.19",
+    "@opentui/solid": "^0.9.19",
+    "@types/node": "^26.6.12",
+    "solid-js": "^1.9.21",
+    "typescript": "^5.9.3"
+  }
+}
